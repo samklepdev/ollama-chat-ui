@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function ndjsonResponse(lines: string[]) {
+function sseResponse(lines: string[]) {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -33,9 +33,12 @@ describe("POST /api/conversations/:id/messages", () => {
   it("streams the assistant reply and persists both messages", async () => {
     const conversation = createConversation(getDb(), "llama3");
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      ndjsonResponse([
-        `${JSON.stringify({ message: { content: "Hel" }, done: false })}\n`,
-        `${JSON.stringify({ message: { content: "lo" }, done: false })}\n${JSON.stringify({ message: { content: "" }, done: true })}\n`,
+      sseResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { role: "assistant", content: null } }] })}\n\n`,
+        // one event split over two network chunks
+        `data: {"choices":[{"delta":{"con`,
+        `tent":"Hel"}}]}\n\n`,
+        `data: ${JSON.stringify({ choices: [{ delta: { content: "lo" } }] })}\n\ndata: [DONE]\n\n`,
       ])
     );
 
@@ -49,8 +52,7 @@ describe("POST /api/conversations/:id/messages", () => {
 
     expect(response.status).toBe(200);
     const text = await response.text();
-    expect(text).toContain("Hel");
-    expect(text).toContain("lo");
+    expect(text).toBe('{"message":{"content":"Hel"}}\n{"message":{"content":"lo"}}\n');
 
     const messages = listMessages(getDb(), conversation.id);
     expect(messages.map((m) => m.role)).toEqual(["user", "assistant"]);
@@ -84,7 +86,7 @@ describe("POST /api/conversations/:id/messages", () => {
     expect(response.status).toBe(404);
   });
 
-  it("returns 502 with the Ollama error when the chat call fails", async () => {
+  it("returns 502 with the server error when the chat call fails", async () => {
     const conversation = createConversation(getDb(), "llama3");
     (fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("connection refused"));
 

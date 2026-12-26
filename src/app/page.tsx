@@ -5,14 +5,14 @@ import { ChatWindow } from "@/components/ChatWindow";
 import { MessageInput } from "@/components/MessageInput";
 import { ModelPicker } from "@/components/ModelPicker";
 import { Sidebar } from "@/components/Sidebar";
-import type { Conversation, Message, OllamaModel } from "@/lib/types";
+import type { Conversation, Message, LlmModel } from "@/lib/types";
 import styles from "./page.module.css";
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [models, setModels] = useState<OllamaModel[]>([]);
+  const [models, setModels] = useState<LlmModel[]>([]);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);

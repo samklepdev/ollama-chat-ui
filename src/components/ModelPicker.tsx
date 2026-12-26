@@ -1,10 +1,10 @@
 "use client";
 
-import type { OllamaModel } from "@/lib/types";
+import type { LlmModel } from "@/lib/types";
 import styles from "./ModelPicker.module.css";
 
 interface ModelPickerProps {
-  models: OllamaModel[];
+  models: LlmModel[];
   error: string | null;
   onSelect: (model: string) => void;
 }
@@ -15,7 +15,7 @@ export function ModelPicker({ models, error, onSelect }: ModelPickerProps) {
   }
 
   if (models.length === 0) {
-    return <div className={styles.empty}>No models installed. Run `ollama pull &lt;model&gt;`.</div>;
+    return <div className={styles.empty}>The model server has no model loaded.</div>;
   }
 
   return (
@@ -23,8 +23,8 @@ export function ModelPicker({ models, error, onSelect }: ModelPickerProps) {
       <p className={styles.prompt}>Choose a model to start a new chat:</p>
       <ul className={styles.list}>
         {models.map((model) => (
-          <li key={model.name}>
-            <button className={styles.option} onClick={() => onSelect(model.name)} type="button">
+          <li key={model.id}>
+            <button className={styles.option} onClick={() => onSelect(model.id)} type="button">
               {model.name}
             </button>
           </li>

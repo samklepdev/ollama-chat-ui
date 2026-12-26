@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listModels } from "@/lib/ollama";
+import { listModels } from "@/lib/llm";
 
 export async function GET() {
   try {
@@ -7,7 +7,7 @@ export async function GET() {
     return NextResponse.json({ models });
   } catch (error) {
     return NextResponse.json(
-      { error: `Could not reach Ollama: ${(error as Error).message}` },
+      { error: `Could not reach the model server: ${(error as Error).message}` },
       { status: 502 }
     );
   }

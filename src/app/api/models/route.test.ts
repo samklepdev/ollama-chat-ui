@@ -10,20 +10,20 @@ afterEach(() => {
 });
 
 describe("GET /api/models", () => {
-  it("returns the installed models", async () => {
+  it("returns the loaded models", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ models: [{ name: "llama3" }] }),
+      json: async () => ({ data: [{ id: "llama3" }] }),
     });
 
     const response = await GET();
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({ models: [{ name: "llama3" }] });
+    expect(body).toEqual({ models: [{ id: "llama3", name: "llama3" }] });
   });
 
-  it("returns a 502 with an error message when Ollama is unreachable", async () => {
+  it("returns a 502 with an error message when the server is unreachable", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fetch failed"));
 
     const response = await GET();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { friendlyModelName } from "@/lib/llm";
 import type { Conversation } from "@/lib/types";
 import styles from "./Sidebar.module.css";
 
@@ -71,7 +72,7 @@ export function Sidebar({
                 {conversation.title}
               </button>
             )}
-            <span className={styles.model}>{conversation.model}</span>
+            <span className={styles.model}>{friendlyModelName(conversation.model)}</span>
             <button
               aria-label={`Delete ${conversation.title}`}
               className={styles.deleteButton}
