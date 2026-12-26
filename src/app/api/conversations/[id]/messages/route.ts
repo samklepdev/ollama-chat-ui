@@ -6,7 +6,7 @@ import {
   touchConversation,
 } from "@/lib/conversations";
 import { getDb } from "@/lib/db";
-import { chatStream, parseNdjsonLine } from "@/lib/ollama";
+import { chatStream, parseSseLine } from "@/lib/llm";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -27,54 +27,54 @@ export async function POST(request: NextRequest, { params }: Params) {
   addMessage(db, id, "user", content);
   const history = listMessages(db, id);
 
-  let ollamaResponse: Response;
+  let llmResponse: Response;
   try {
-    ollamaResponse = await chatStream(
+    llmResponse = await chatStream(
       conversation.model,
       history.map(({ role, content: messageContent }) => ({ role, content: messageContent }))
     );
   } catch (error) {
     return NextResponse.json(
-      { error: `Could not reach Ollama: ${(error as Error).message}` },
+      { error: `Could not reach the model server: ${(error as Error).message}` },
       { status: 502 }
     );
   }
 
-  if (!ollamaResponse.ok || !ollamaResponse.body) {
-    const detail = await ollamaResponse.text().catch(() => "");
+  if (!llmResponse.ok || !llmResponse.body) {
+    const detail = await llmResponse.text().catch(() => "");
     return NextResponse.json(
-      { error: `Ollama error (${ollamaResponse.status}): ${detail}` },
+      { error: `Model server error (${llmResponse.status}): ${detail}` },
       { status: 502 }
     );
   }
 
-  const reader = ollamaResponse.body.getReader();
+  const reader = llmResponse.body.getReader();
   const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
   let buffer = "";
   let assistantContent = "";
 
+  // The server sends OpenAI-style events; the browser gets one JSON object per line.
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) {
-        if (buffer.trim()) {
-          const chunk = parseNdjsonLine(buffer);
-          if (chunk) assistantContent += chunk.content;
+      for (;;) {
+        const { done, value } = await reader.read();
+        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = done ? "" : (lines.pop() ?? "");
+        const text = lines.map(parseSseLine).join("");
+        if (text) {
+          assistantContent += text;
+          controller.enqueue(encoder.encode(`${JSON.stringify({ message: { content: text } })}\n`));
         }
-        addMessage(db, id, "assistant", assistantContent);
-        touchConversation(db, id);
-        controller.close();
-        return;
+        if (done) {
+          addMessage(db, id, "assistant", assistantContent);
+          touchConversation(db, id);
+          controller.close();
+          return;
+        }
+        if (text) return;
       }
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const chunk = parseNdjsonLine(line);
-        if (chunk) assistantContent += chunk.content;
-      }
-      controller.enqueue(value);
     },
     cancel() {
       reader.cancel();

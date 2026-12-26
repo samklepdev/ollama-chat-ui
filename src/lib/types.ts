@@ -16,6 +16,8 @@ export interface Message {
   createdAt: string;
 }
 
-export interface OllamaModel {
+export interface LlmModel {
+  id: string;
+  /** What the picker shows. */
   name: string;
 }

@@ -1,11 +1,12 @@
 # Ollama Chat UI
 
-A single-user web chat UI for talking to locally-running [Ollama](https://ollama.com) models.
-Pick an installed model, chat with it, and keep a history of past conversations across reloads.
+A single-user web chat UI for your own model server. It started out on Ollama and now talks to any
+OpenAI-compatible server, such as [llama.cpp](https://github.com/ggml-org/llama.cpp) or LM Studio.
+Pick a model, chat with it, and keep a history of past conversations across reloads.
 
 ## Features
 
-- **Model picker** — lists whatever models you have installed locally via `ollama pull`.
+- **Model picker** — lists the models your server offers.
 - **Multiple conversations** — a sidebar to start, rename, and delete chats, each pinned to the
   model it was created with.
 - **Streaming responses** — replies render token-by-token as the model generates them.
@@ -13,16 +14,15 @@ Pick an installed model, chat with it, and keep a history of past conversations 
   math (`$...$` / `$$...$$`) in assistant replies.
 - **Persistence** — conversations and messages are saved to a local SQLite file and survive
   reloads.
-- **No auth, no cloud** — everything runs on your machine against your local Ollama server.
+- **No auth, no cloud** — everything runs on your own machines.
 
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 20+
-- [Ollama](https://ollama.com) installed and running locally, with at least one model pulled:
+- An OpenAI-compatible model server, for example llama.cpp:
 
   ```bash
-  ollama serve
-  ollama pull llama3
+  llama-server -m model.gguf --jinja --port 8085
   ```
 
 ## Getting started
@@ -35,11 +35,11 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000) (Next.js will pick the next free port if
 3000 is taken — check the terminal output). Choose a model to start your first chat.
 
-By default the app talks to Ollama at `http://localhost:11434`. If your Ollama server runs
-elsewhere, set `OLLAMA_BASE_URL` (e.g. in `.env.local`):
+By default the app uses `http://localhost:8085/v1`. If your server runs elsewhere, set
+`LLM_BASE_URL` (e.g. in `.env.local`):
 
 ```
-OLLAMA_BASE_URL=http://localhost:11434
+LLM_BASE_URL=http://localhost:8085/v1
 ```
 
 ## Scripts
@@ -55,9 +55,9 @@ OLLAMA_BASE_URL=http://localhost:11434
 ## How it works
 
 - **Frontend**: Next.js App Router + React, CSS Modules for styling.
-- **Backend**: Next.js API routes (`src/app/api/**`) proxy every call to Ollama — the browser
-  never talks to Ollama directly. The chat endpoint streams Ollama's response straight through
-  to the client while persisting the completed reply once it finishes.
+- **Backend**: Next.js API routes (`src/app/api/**`) proxy every call to the model server, so the
+  browser never talks to it directly. The chat endpoint streams the reply to the client and
+  persists it once it finishes.
 - **Persistence**: SQLite via `better-sqlite3` (`local.db`, created automatically on first run),
   with a `conversations` and `messages` table — no ORM.
 - **Markdown**: `react-markdown` with `remark-gfm`, `rehype-highlight` (code highlighting), and
